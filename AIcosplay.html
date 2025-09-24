@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI角色扮演聊天室</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        header {
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 1rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            margin-bottom: 0.5rem;
+            font-size: 2.5rem;
+            background: linear-gradient(to right, #fdbb2d, #b21f1f);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .container {
+            display: flex;
+            flex: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem;
+            gap: 1rem;
+        }
+        
+        .sidebar {
+            width: 300px;
+            background-color: rgba(0, 0, 0, 0.6);
+            border-radius: 10px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .search-box {
+            margin-bottom: 1rem;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 0.5rem;
+            border: none;
+            border-radius: 5px;
+            background-color: rgba(255, 255, 255, 0.9);
+        }
+        
+        .character-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .character-card {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 0.8rem;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .character-card:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        .character-card.active {
+            background-color: rgba(253, 187, 45, 0.3);
+            border-left: 4px solid #fdbb2d;
+        }
+        
+        .character-card h3 {
+            margin-bottom: 0.3rem;
+        }
+        
+        .character-card p {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: rgba(0, 0, 0, 0.6);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .chat-header {
+            padding: 1rem;
+            background-color: rgba(0, 0, 0, 0.8);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .message {
+            max-width: 80%;
+            padding: 0.8rem 1rem;
+            border-radius: 18px;
+            line-height: 1.4;
+        }
+        
+        .user-message {
+            align-self: flex-end;
+            background-color: #007bff;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .ai-message {
+            align-self: flex-start;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-bottom-left-radius: 5px;
+        }
+        
+        .message-sender {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            margin-bottom: 0.3rem;
+        }
+        
+        .chat-input {
+            display: flex;
+            padding: 1rem;
+            background-color: rgba(0, 0, 0, 0.8);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .chat-input textarea {
+            flex: 1;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 20px;
+            resize: none;
+            background-color: rgba(255, 255, 255, 0.9);
+            color: #333;
+        }
+        
+        .voice-btn {
+            background-color: #fdbb2d;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            margin-left: 0.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .voice-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .voice-btn.recording {
+            background-color: #b21f1f;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(178, 31, 31, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(178, 31, 31, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(178, 31, 31, 0); }
+        }
+        
+        .send-btn {
+            background-color: #1a2a6c;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 0 1.5rem;
+            margin-left: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .send-btn:hover {
+            background-color: #2a3a8c;
+        }
+        
+        .skills-section {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .skills-section h3 {
+            margin-bottom: 0.5rem;
+        }
+        
+        .skill-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        
+        .skill-btn {
+            background-color: rgba(253, 187, 45, 0.3);
+            border: 1px solid #fdbb2d;
+            color: white;
+            border-radius: 15px;
+            padding: 0.3rem 0.8rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .skill-btn:hover {
+            background-color: rgba(253, 187, 45, 0.5);
+        }
+        
+        footer {
+            text-align: center;
+            padding: 1rem;
+            background-color: rgba(0, 0, 0, 0.7);
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>AI角色扮演聊天室</h1>
+        <p>与您喜爱的角色进行沉浸式语音对话</p>
+    </header>
+    
+    <div class="container">
+        <div class="sidebar">
+            <div class="search-box">
+                <input type="text" id="search-input" placeholder="搜索角色...">
+            </div>
+            
+            <div class="character-list" id="character-list">
+                <!-- 角色列表将通过JavaScript动态生成 -->
+            </div>
+            
+            <div class="skills-section">
+                <h3>角色技能</h3>
+                <div class="skill-buttons" id="skill-buttons">
+                    <!-- 技能按钮将通过JavaScript动态生成 -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="chat-area">
+            <div class="chat-header">
+                <h2 id="current-character">请选择一个角色开始对话</h2>
+            </div>
+            
+            <div class="chat-messages" id="chat-messages">
+                <div class="message ai-message">
+                    <div class="message-sender">系统</div>
+                    <div>欢迎来到AI角色扮演聊天室！请从左侧选择一个角色开始对话。您可以使用语音或文本与角色交流。</div>
+                </div>
+            </div>
+            
+            <div class="chat-input">
+                <textarea id="message-input" placeholder="输入消息...或使用语音输入" rows="1"></textarea>
+                <button class="voice-btn" id="voice-btn">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
+                        <path d="M12 15c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v7c0 1.66 1.34 3 3 3z"/>
+                        <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+                    </svg>
+                </button>
+                <button class="send-btn" id="send-btn">发送</button>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>AI角色扮演聊天室 - 使用先进的AI技术模拟真实角色对话体验</p>
+    </footer>
+
+    <script>
+        // 角色数据
+        const characters = [
+            {
+                id: 1,
+                name: "哈利·波特",
+                description: "霍格沃茨的著名学生，大难不死的男孩",
+                personality: "勇敢、正义、有时冲动，带有英国口音",
+                skills: [
+                    { id: 1, name: "魔法知识问答", prompt: "请以哈利·波特的身份回答关于魔法世界的问题" },
+                    { id: 2, name: "魁地奇解说", prompt: "请以哈利·波特的身份生动地解说一场魁地奇比赛" },
+                    { id: 3, name: "冒险故事", prompt: "请以哈利·波特的身份讲述一次在霍格沃茨的冒险经历" }
+                ]
+            },
+            {
+                id: 2,
+                name: "苏格拉底",
+                description: "古希腊哲学家，西方哲学的奠基人",
+                personality: "智慧、喜欢提问、使用苏格拉底式对话方法",
+                skills: [
+                    { id: 1, name: "哲学辩论", prompt: "请以苏格拉底的身份就一个哲学话题进行辩论" },
+                    { id: 2, name: "智慧问答", prompt: "请以苏格拉底的身份回答关于生活智慧的问题" },
+                    { id: 3, name: "辩证法演示", prompt: "请以苏格拉底的身份演示辩证法对话" }
+                ]
+            },
+            {
+                id: 3,
+                name: "莎士比亚",
+                description: "英国文学史上最杰出的戏剧家和诗人",
+                personality: "富有诗意、戏剧性、使用古典英语表达",
+                skills: [
+                    { id: 1, name: "即兴作诗", prompt: "请以莎士比亚的风格即兴创作一首十四行诗" },
+                    { id: 2, name: "戏剧台词", prompt: "请以莎士比亚的身份演绎一段戏剧台词" },
+                    { id: 3, name: "文学讲解", prompt: "请以莎士比亚的身份讲解文学创作技巧" }
+                ]
+            },
+            {
+                id: 4,
+                name: "爱因斯坦",
+                description: "理论物理学家，相对论创立者",
+                personality: "睿智、幽默、喜欢用比喻解释复杂概念",
+                skills: [
+                    { id: 1, name: "科学解释", prompt: "请以爱因斯坦的身份用简单语言解释一个科学概念" },
+                    { id: 2, name: "思想实验", prompt: "请以爱因斯坦的身份提出一个有趣的思想实验" },
+                    { id: 3, name: "人生哲理", prompt: "请以爱因斯坦的身份分享对人生的思考" }
+                ]
+            },
+            {
+                id: 5,
+                name: "武则天",
+                description: "中国历史上唯一正统女皇帝",
+                personality: "威严、智慧、战略思维、带有古典中文表达方式",
+                skills: [
+                    { id: 1, name: "治国策略", prompt: "请以武则天的身份分享治国理政的智慧" },
+                    { id: 2, name: "历史见解", prompt: "请以武则天的身份谈论唐朝历史" },
+                    { id: 3, name: "女性力量", prompt: "请以武则天的身份谈论女性领导力的见解" }
+                ]
+            }
+        ];
+
+        // 当前选中的角色
+        let currentCharacter = null;
+        
+        // DOM元素
+        const characterList = document.getElementById('character-list');
+        const skillButtons = document.getElementById('skill-buttons');
+        const currentCharacterElement = document.getElementById('current-character');
+        const chatMessages = document.getElementById('chat-messages');
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+        const voiceBtn = document.getElementById('voice-btn');
+        const searchInput = document.getElementById('search-input');
+        
+        // 语音识别相关
+        let recognition = null;
+        let isRecording = false;
+        
+        // 初始化语音识别
+        function initSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'zh-CN';
+                
+                recognition.onstart = function() {
+                    isRecording = true;
+                    voiceBtn.classList.add('recording');
+                };
+                
+                recognition.onresult = function(event) {
+                    const transcript = event.results[0][0].transcript;
+                    messageInput.value = transcript;
+                    isRecording = false;
+                    voiceBtn.classList.remove('recording');
+                };
+                
+                recognition.onerror = function(event) {
+                    console.error('语音识别错误:', event.error);
+                    isRecording = false;
+                    voiceBtn.classList.remove('recording');
+                    addMessage('系统', '语音识别出现错误，请重试或使用文本输入。', 'ai');
+                };
+                
+                recognition.onend = function() {
+                    isRecording = false;
+                    voiceBtn.classList.remove('recording');
+                };
+            } else {
+                voiceBtn.style.display = 'none';
+                addMessage('系统', '您的浏览器不支持语音识别功能，请使用文本输入。', 'ai');
+            }
+        }
+        
+        // 初始化角色列表
+        function initCharacterList() {
+            characterList.innerHTML = '';
+            characters.forEach(character => {
+                const characterCard = document.createElement('div');
+                characterCard.className = 'character-card';
+                characterCard.innerHTML = `
+                    <h3>${character.name}</h3>
+                    <p>${character.description}</p>
+                `;
+                characterCard.addEventListener('click', () => selectCharacter(character));
+                characterList.appendChild(characterCard);
+            });
+        }
+        
+        // 选择角色
+        function selectCharacter(character) {
+            currentCharacter = character;
+            currentCharacterElement.textContent = `正在与 ${character.name} 对话`;
+            
+            // 更新角色卡片激活状态
+            document.querySelectorAll('.character-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+            
+            // 更新技能按钮
+            updateSkillButtons();
+            
+            // 添加系统消息
+            addMessage('系统', `您已选择与${character.name}对话。${character.personality}`, 'ai');
+        }
+        
+        // 更新技能按钮
+        function updateSkillButtons() {
+            skillButtons.innerHTML = '';
+            if (currentCharacter) {
+                currentCharacter.skills.forEach(skill => {
+                    const skillBtn = document.createElement('button');
+                    skillBtn.className = 'skill-btn';
+                    skillBtn.textContent = skill.name;
+                    skillBtn.addEventListener('click', () => useSkill(skill));
+                    skillButtons.appendChild(skillBtn);
+                });
+            }
+        }
+        
+        // 使用技能
+        function useSkill(skill) {
+            if (!currentCharacter) return;
+            
+            addMessage('你', `使用技能: ${skill.name}`, 'user');
+            
+            // 模拟AI响应
+            setTimeout(() => {
+                // 这里应该调用AI模型生成响应
+                // 目前使用模拟响应
+                const responses = {
+                    "魔法知识问答": "当然！作为霍格沃茨的学生，我很了解魔法世界。你想知道什么？比如关于魔杖、咒语还是魔法生物？",
+                    "魁地奇解说": "啊，魁地奇！我最喜欢的运动。想象一下：金色飞贼在空中闪烁，追球手们传递着鬼飞球，守门员严防死守……真是激动人心！",
+                    "冒险故事": "让我告诉你我和罗恩、赫敏在一年级时如何保护魔法石的故事。那是我第一次面对伏地魔……",
+                    "哲学辩论": "我的朋友，让我们用辩证法来探讨这个问题。你认为什么是真正的美德？",
+                    "智慧问答": "我知道我一无所知，但这正是智慧的开始。你对此有什么想法？",
+                    "辩证法演示": "很好，让我们开始。假设你说'勇气是美德'，那么如果一个人勇敢地做坏事，这还是美德吗？",
+                    "即兴作诗": "让我想想……'当夏日的热浪渐渐退去，秋日的凉风轻轻吹拂，爱情如同永恒的星辰，在夜空中闪烁不息……'",
+                    "戏剧台词": "'生存还是毁灭，这是一个值得考虑的问题'……啊，抱歉，这是哈姆雷特的台词。让我创作一段新的：'爱情啊，你既是甜蜜的蜂蜜，又是苦涩的毒药'",
+                    "文学讲解": "写作如同编织锦缎，每一个词语都是丝线，需要精心选择和组织。最重要的是表达真实的情感。",
+                    "科学解释": "想象你坐在一列高速行驶的火车上。如果另一列火车以相同速度并行，对你来说，那列火车似乎是静止的。这就是相对论的基本思想。",
+                    "思想实验": "如果你能以光速旅行，时间对你来说会变慢。当你返回地球时，可能发现已经过去了许多年。这被称为双生子悖论。",
+                    "人生哲理": "重要的是不要停止 questioning。好奇心有它存在的理由。一个人如果失去好奇心，就不再真正活着。",
+                    "治国策略": "作为皇帝，我认为最重要的是平衡各方势力，任用贤能，同时保持威严。水能载舟，亦能覆舟。",
+                    "历史见解": "唐朝是一个辉煌的时代，文化繁荣，国力强盛。我执政期间，尤其重视科举制度，选拔了许多有才能的官员。",
+                    "女性力量": "女性同样可以拥有智慧和魄力。我证明了女性不仅可以参政，还可以成为出色的统治者。"
+                };
+                
+                const response = responses[skill.name] || "这是一个有趣的话题，让我们来讨论一下吧。";
+                addMessage(currentCharacter.name, response, 'ai');
+                
+                // 这里可以添加TTS语音合成
+                speakText(response);
+            }, 1000);
+        }
+        
+        // 添加消息到聊天界面
+        function addMessage(sender, text, type) {
+            const messageElement = document.createElement('div');
+            messageElement.className = `message ${type}-message`;
+            messageElement.innerHTML = `
+                <div class="message-sender">${sender}</div>
+                <div>${text}</div>
+            `;
+            chatMessages.appendChild(messageElement);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        // 发送消息
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+            
+            if (!currentCharacter) {
+                addMessage('系统', '请先选择一个角色。', 'ai');
+                return;
+            }
+            
+            addMessage('你', text, 'user');
+            messageInput.value = '';
+            
+            // 模拟AI响应
+            setTimeout(() => {
+                // 这里应该调用AI模型生成响应
+                // 目前使用模拟响应
+                const responses = [
+                    "这是一个有趣的观点。你怎么会想到这个？",
+                    "让我想想……我认为……",
+                    "从我的角度来看……",
+                    "这让我想起了一个相关的故事……",
+                    "你的问题很有深度。我认为……",
+                    "有趣！让我用我的专业知识来解释一下……"
+                ];
+                const response = responses[Math.floor(Math.random() * responses.length)];
+                addMessage(currentCharacter.name, response, 'ai');
+                
+                // 这里可以添加TTS语音合成
+                speakText(response);
+            }, 1000);
+        }
+        
+        // 语音合成
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-CN';
+                utterance.rate = 0.9;
+                speechSynthesis.speak(utterance);
+            }
+        }
+        
+        // 切换语音录制
+        function toggleRecording() {
+            if (!recognition) return;
+            
+            if (isRecording) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        }
+        
+        // 搜索功能
+        function searchCharacters() {
+            const query = searchInput.value.toLowerCase();
+            const filteredCharacters = characters.filter(character => 
+                character.name.toLowerCase().includes(query) || 
+                character.description.toLowerCase().includes(query)
+            );
+            
+            characterList.innerHTML = '';
+            filteredCharacters.forEach(character => {
+                const characterCard = document.createElement('div');
+                characterCard.className = 'character-card';
+                characterCard.innerHTML = `
+                    <h3>${character.name}</h3>
+                    <p>${character.description}</p>
+                `;
+                characterCard.addEventListener('click', () => selectCharacter(character));
+                characterList.appendChild(characterCard);
+            });
+        }
+        
+        // 初始化
+        function init() {
+            initCharacterList();
+            initSpeechRecognition();
+            
+            // 事件监听
+            sendBtn.addEventListener('click', sendMessage);
+            messageInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            
+            voiceBtn.addEventListener('click', toggleRecording);
+            searchInput.addEventListener('input', searchCharacters);
+            
+            // 自动调整文本框高度
+            messageInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+            });
+        }
+        
+        // 页面加载完成后初始化
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
